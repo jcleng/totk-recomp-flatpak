@@ -60,6 +60,16 @@
   </content_rating>
 
   <releases>
+    <release version="0.6.0" date="2026-12-31">
+      <description>
+        <p>Packages the upstream TotK Recomp 0.6.0 Linux setup AppImage release.</p>
+        <p>Upstream 0.6.0 adds a pre-launch configurator with a redesigned in-game settings menu,
+        search and a zip/txt mod and cheat installer, an achievements and statistics tab, DLSS with
+        FSR 3 frame generation and sharper below-native upscaling, smoother frame pacing, and
+        support for game update 1.1.1. It also fixes several crashes and visual glitches and adds a
+        plain-language crash explainer with one-click redacted bug report packaging.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-11-11">
       <description>
         <p>Packages the upstream TotK Recomp 0.4.0 Linux setup AppImage release.</p>

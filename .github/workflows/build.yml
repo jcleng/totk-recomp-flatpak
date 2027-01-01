@@ -25,7 +25,7 @@ on:
         default: true
 
 env:
-  TOTK_VERSION: "0.4.0"
+  TOTK_VERSION: "0.6.0"
   APP_ID: io.github.jcleng.TotKRecomp
   UPSTREAM_REPO: valentderah/totk-pc-recomp
 
@@ -47,9 +47,12 @@ jobs:
       - name: Prefetch upstream AppImage
         run: |
           set -eu
-          URL="https://github.com/${UPSTREAM_REPO}/releases/download/v${TOTK_VERSION}/TotK-Setup-x86_64-${TOTK_VERSION}-linux.AppImage"
-          SHA=$(grep -A2 'TotK-Setup-x86_64-.*linux.AppImage' "${APP_ID}.yaml" | grep sha256 | head -1 | awk '{print $2}')
+          # 资产文件名直接取自清单，上游改命名（如 0.6.0 起改成 ...-x86_64-pgo.AppImage）时不用同步改这里
+          URL=$(grep -o 'https://github.com/[^ ]*\.AppImage' "${APP_ID}.yaml" | head -1)
+          test -n "$URL"
+          SHA=$(grep -A1 -F "url: ${URL}" "${APP_ID}.yaml" | grep -m1 sha256 | awk '{print $2}')
           test -n "$SHA"
+          echo "UPSTREAM_APPIMAGE=$(basename "${URL}")" >> "$GITHUB_ENV"
           echo "expect sha256: $SHA"
           for i in $(seq 1 10); do
             echo "::group::attempt $i"
@@ -695,7 +698,7 @@ jobs:
             echo "| 应用 ID | \`${APP_ID}\` |"
             echo "| 上游版本 | TotK Recomp **${TOTK_VERSION}** |"
             echo "| 运行时 | org.freedesktop.Platform 25.08 |"
-            echo "| 构建来源 | 上游官方 \`TotK-Setup-x86_64-${TOTK_VERSION}-linux.AppImage\` |"
+            echo "| 构建来源 | 上游官方 \`${UPSTREAM_APPIMAGE}\` |"
             echo ""
             echo "## 沙箱内的路径"
             echo ""
