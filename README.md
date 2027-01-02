@@ -184,6 +184,14 @@ grep 'menu: font atlas' ~/Games/TotK/logs/totk.log | tail -1
 注意**不要**用 `font.measure()`、`fc-match` 或「字体文件存在」来判断 —— 这三者在 bug 存在时全部通过
 （见「为什么 CI 不用 fc-list 断言」一节）。
 
+**0.6.0 起字体选择顺序改了**：上游现在是 `TOTK_MENU_FONT` 环境变量 → fontconfig 查询
+（`sans-serif:lang=xx:charset=…`）→ 那五个固定路径。fontconfig 这一层在沙箱里会先命中宿主的
+`/run/host/fonts/NotoSansCJK-VF.otf.ttc`，但它是可变字体，上游自带的 stb_truetype 解析不了
+（日志 `the font parser cannot read it`），于是 `merged` 仍为 0，ImGui 直接断言崩溃
+（`BuildLookupTable(): Assertion 'Glyphs.Size > 0' failed`）。所以 `totk-play` 现在导出
+`TOTK_MENU_FONT=/app/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc`（已有该变量时不覆盖），
+`LD_PRELOAD` shim 仍然保留，给旧版 totk（只认五条固定路径）兜底。
+
 **Wayland 桌面下报 `no display name and no $DISPLAY environment variable`？**
 
 0.3.13 的第一版包有这个问题，已在当前版本修复；如果还遇到，先 `flatpak update` 到最新 Release。

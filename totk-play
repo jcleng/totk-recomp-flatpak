@@ -41,18 +41,24 @@ export LD_LIBRARY_PATH
 
 # ---- 游戏内菜单的中文（ImGui 的设置界面）----
 # 菜单是 Dear ImGui：先装一份拉丁小字（roboto），再把每个语言名的 CJK 字形从**系统字体**合并进来
-# （runtime/ui/menu.cpp 的 fonts_up）。字体路径由 runtime/platform/linux.c:1254 的 plat_font_path()
-# 决定，那里是五个写死的绝对路径：
-#   /usr/share/fonts/{noto-cjk,opentype/noto,google-noto-cjk,noto,truetype/noto}/NotoSansCJK-Regular.ttc
-# 没有任何环境变量或配置可以改。Flatpak 沙箱里 /usr 是 runtime 自己的（不含 CJK 字体），
-# 本包的字体在 /app/share/fonts，宿主字体在 /run/host/fonts —— 五个路径全部落空，
-# 于是 plat_font_path() 返回 0、字体不合并、只装了拉丁字形的图集把每个汉字画成 '?'
-#（英文正常，所以症状是「菜单英文 + 中文问号」）。
+# （runtime/ui/menu.cpp 的 fonts_up）。字体路径由 runtime/platform/linux.c 的 plat_font_path() 决定。
 #
-# 用一个 LD_PRELOAD 的小 shim 把**这五个字符串**重定向到本包的字体：只匹配这五条，
-# 其它任何路径（游戏数据、日志、shader 缓存、mods）原样透传。源码见 totk-cjk-path.c。
-CJK_SHIM=/app/lib/totk-cjk-path.so
+# 0.6.0 起顺序变成：TOTK_MENU_FONT 环境变量 → fontconfig 查询（sans-serif:lang=xx:charset=…）
+# → 五条写死的绝对路径。中间那条在沙箱里会命中 /run/host/fonts 下宿主装的 NotoSansCJK-VF.otf.ttc，
+# 而它是可变字体，上游自带的 stb_truetype 解析不了（日志里 "the font parser cannot read it"），
+# 结果一个 CJK 字体都没合并，ImGui 直接断言崩溃（Glyphs.Size > 0）。所以这里必须用优先级最高的
+# TOTK_MENU_FONT 指向本包那份静态字重（5 个字面、已裁掉其余字重）。
 CJK_FONT=/app/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc
+if [ -r "${CJK_FONT}" ]; then
+    : "${TOTK_MENU_FONT:=${CJK_FONT}}"
+    export TOTK_MENU_FONT
+fi
+
+# 兜底：老版本（≤0.5.x）的 plat_font_path() 只认五条写死的绝对路径，没有环境变量入口。
+# 用一个 LD_PRELOAD 小 shim 把这五个字符串重定向到本包的字体：只匹配这五条，
+# 其它任何路径（游戏数据、日志、shader 缓存、mods）原样透传。源码见 totk-cjk-path.c。
+# 0.6.0 里它已让位于 TOTK_MENU_FONT，留着是为了兼容旧游戏目录里 0.4.0 编出来的 totk。
+CJK_SHIM=/app/lib/totk-cjk-path.so
 if [ -r "${CJK_SHIM}" ] && [ -r "${CJK_FONT}" ]; then
     LD_PRELOAD="${CJK_SHIM}${LD_PRELOAD:+:${LD_PRELOAD}}"
     export LD_PRELOAD

@@ -10,6 +10,9 @@ on:
     paths:
       - 'io.github.jcleng.TotKRecomp.yaml'
       - 'totk-recomp-wrapper'
+      - 'totk-play'
+      - 'totk-extract-fonts'
+      - 'totk-cjk-path.c'
       - 'trim-noto-cjk-ttc.py'
       - '60-totk-cjk.conf'
       - 'io.github.jcleng.TotKRecomp.desktop'
@@ -600,12 +603,14 @@ jobs:
             GAME=/tmp/totk-play-test
             rm -rf "$GAME"; mkdir -p "$GAME"
             # 替身 totk：把 LD_LIBRARY_PATH 第一段和当前目录打出来
-            printf "#!/bin/sh\necho \"FIRST=\${LD_LIBRARY_PATH%%:*}\"\necho \"CWD=\$(pwd)\"\n" > "$GAME/totk"
+            printf "#!/bin/sh\necho \"FIRST=\${LD_LIBRARY_PATH%%:*}\"\necho \"CWD=\$(pwd)\"\necho \"FONT=\${TOTK_MENU_FONT:-}\"\n" > "$GAME/totk"
             chmod +x "$GAME/totk"
             OUT=$(TOTK_GAME_DIR="$GAME" /app/bin/totk-play)
             echo "$OUT"
             echo "$OUT" | grep -qx "FIRST=$GAME" || { echo "::error::LD_LIBRARY_PATH does not start with the game folder"; exit 1; }
             echo "$OUT" | grep -qx "CWD=$GAME"     || { echo "::error::totk-play did not run from the game folder"; exit 1; }
+            # 0.6.0 起 fontconfig 会先命中宿主的可变字体（上游解析不了），必须用 TOTK_MENU_FONT 指向包内字体
+            echo "$OUT" | grep -qx "FONT=/app/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc" || { echo "::error::totk-play does not point TOTK_MENU_FONT at the bundled CJK font"; exit 1; }
             rm -rf "$GAME"
             echo "totk-play orders LD_LIBRARY_PATH and cwd correctly"
           '
